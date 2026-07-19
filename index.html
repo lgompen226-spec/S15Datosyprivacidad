@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S15 — Datos y privacidad: ¿qué sabe la máquina de nosotros? | IA en primarIA</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --dark: #0d2244;
+  --med: #1a3a6e;
+  --blue: #2563c0;
+  --amber: #f59e0b;
+  --amber-light: #fef3c7;
+  --white: #ffffff;
+  --light-bg: #e8f0fe;
+  --grey: #6b7280;
+  --red-alert: #dc2626;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Nunito',sans-serif; background:var(--dark); color:var(--white); min-height:100vh; overflow:hidden; }
+h1,h2,h3,h4 { font-family:'Baloo 2',cursive; }
+
+/* ── SCREENS ── */
+.screen { display:none; flex-direction:column; min-height:100vh; position:relative; }
+.screen.active { display:flex; }
+
+/* ── TOP NAV ── */
+.top-nav { display:flex; align-items:center; gap:8px; padding:8px 16px; background:rgba(0,0,0,0.3); flex-shrink:0; }
+.top-nav button { background:none; border:1px solid rgba(255,255,255,0.3); color:var(--white); font-family:'Nunito',sans-serif; font-size:0.75rem; padding:4px 10px; border-radius:16px; cursor:pointer; transition:all 0.2s; }
+.top-nav button:hover, .top-nav button.active-tab { background:var(--amber); color:var(--dark); border-color:var(--amber); font-weight:700; }
+.top-nav .home-btn { background:var(--amber); color:var(--dark); border:none; font-size:1rem; padding:4px 10px; border-radius:50%; font-weight:700; }
+
+/* ── ALERT BAR ── */
+.alert-bar { background:var(--red-alert); color:var(--white); text-align:center; padding:6px 16px; font-size:0.85rem; font-weight:700; flex-shrink:0; display:none; }
+.alert-bar.visible { display:block; }
+
+/* ── CONTENT ── */
+.content { flex:1; overflow-y:auto; padding:20px 32px 80px; }
+.content h2 { font-size:1.6rem; color:var(--amber); margin-bottom:12px; }
+.content h3 { font-size:1.2rem; color:var(--amber); margin-bottom:8px; }
+.content p { line-height:1.7; margin-bottom:10px; font-size:0.95rem; }
+
+/* ── TIMER ── */
+.timer-bar { display:flex; align-items:center; gap:10px; background:rgba(255,255,255,0.08); border-radius:12px; padding:8px 16px; margin-bottom:16px; }
+.timer-display { font-family:'Baloo 2',cursive; font-size:1.4rem; color:var(--amber); min-width:60px; }
+.timer-label { font-size:0.8rem; color:rgba(255,255,255,0.7); }
+.timer-btn { background:var(--amber); color:var(--dark); border:none; padding:4px 12px; border-radius:8px; font-weight:700; cursor:pointer; font-size:0.8rem; }
+.timer-alert { animation: pulse-red 1s infinite; }
+@keyframes pulse-red { 0%,100%{background:var(--red-alert)} 50%{background:#ef4444} }
+
+/* ── REVEALABLE ── */
+.reveal-btn { background:var(--blue); color:var(--white); border:none; padding:10px 20px; border-radius:10px; cursor:pointer; font-family:'Nunito',sans-serif; font-size:0.9rem; font-weight:700; margin:8px 0; display:inline-flex; align-items:center; gap:6px; transition:all 0.3s; }
+.reveal-btn:hover { background:var(--amber); color:var(--dark); transform:scale(1.03); }
+.reveal-content { max-height:0; overflow:hidden; transition:max-height 0.5s ease, opacity 0.4s ease; opacity:0; }
+.reveal-content.open { max-height:800px; opacity:1; }
+
+/* ── CARDS ── */
+.card { background:rgba(255,255,255,0.08); border-radius:14px; padding:16px 20px; margin-bottom:14px; border-left:4px solid var(--amber); }
+.card.blue-card { border-left-color:var(--blue); background:rgba(37,99,192,0.12); }
+.card.green-card { border-left-color:#10b981; background:rgba(16,185,129,0.1); }
+
+/* ── LUCIA STORY ── */
+.lucia-moment { background:rgba(255,255,255,0.06); border-radius:14px; padding:16px 20px; margin-bottom:12px; border:1px solid rgba(255,255,255,0.1); }
+.lucia-moment .emoji-big { font-size:2rem; display:block; margin-bottom:6px; }
+.lucia-moment .narration { font-size:1rem; line-height:1.6; font-weight:600; color:var(--white); }
+.lucia-moment .data-reveal { margin-top:10px; }
+
+/* ── DEBATE SITUATIONS ── */
+.situation { background:rgba(255,255,255,0.07); border-radius:14px; padding:16px 20px; margin-bottom:14px; border-left:4px solid var(--blue); }
+.situation .sit-label { font-family:'Baloo 2',cursive; color:var(--amber); font-size:1.1rem; margin-bottom:6px; }
+
+/* ── TEACHER NOTE ── */
+.teacher-note { border:2px solid var(--amber); border-radius:12px; padding:14px 18px; margin:16px 0; background:rgba(245,158,11,0.08); }
+.tn-label { font-family:'Baloo 2',cursive; color:var(--amber); font-size:0.9rem; margin-bottom:6px; }
+.teacher-note p { font-size:0.85rem; color:rgba(255,255,255,0.85); }
+
+/* ── BRIDGE / MOVIE ── */
+.bridge-box { background:linear-gradient(135deg, rgba(37,99,192,0.2), rgba(26,58,110,0.3)); border:2px solid var(--blue); border-radius:14px; padding:18px 22px; margin:16px 0; }
+.movie-card { background:linear-gradient(135deg, rgba(245,158,11,0.12), rgba(245,158,11,0.05)); border:2px solid var(--amber); border-radius:14px; padding:18px 22px; margin:16px 0; }
+
+/* ── VIDEO BUTTON ── */
+.video-btn { display:inline-flex; align-items:center; gap:8px; background:var(--red-alert); color:var(--white); padding:12px 22px; border-radius:12px; text-decoration:none; font-weight:700; font-size:0.95rem; margin:10px 0; transition:transform 0.2s; }
+.video-btn:hover { transform:scale(1.04); }
+
+/* ── IDEA CARDS ── */
+.idea-card { background:linear-gradient(135deg, rgba(245,158,11,0.15), rgba(245,158,11,0.05)); border:2px solid var(--amber); border-radius:14px; padding:16px 20px; margin-bottom:12px; }
+.idea-card .idea-num { font-family:'Baloo 2',cursive; color:var(--amber); font-size:1.3rem; }
+
+/* ── YT LINK ── */
+.yt-link { display:inline-flex; align-items:center; gap:8px; background:#dc2626; color:white; padding:10px 18px; border-radius:10px; text-decoration:none; font-weight:700; font-size:0.9rem; margin:8px 0; }
+
+/* ── FOOTER ── */
+.footer { position:fixed; bottom:0; left:0; right:0; text-align:center; padding:6px; font-size:0.6rem; color:rgba(255,255,255,0.4); background:rgba(13,34,68,0.95); z-index:100; }
+.footer-full { font-size:0.55rem; }
+
+/* ── PORTADA ── */
+.portada { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; flex:1; padding:40px; }
+.portada h1 { font-size:2.4rem; color:var(--amber); margin-bottom:8px; }
+.portada .subtitle { font-size:1.3rem; color:rgba(255,255,255,0.85); margin-bottom:24px; line-height:1.4; }
+.portada .session-badge { background:var(--amber); color:var(--dark); padding:8px 24px; border-radius:30px; font-family:'Baloo 2',cursive; font-size:1.1rem; margin-bottom:30px; }
+.phase-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; max-width:800px; width:100%; }
+.phase-card { background:rgba(255,255,255,0.08); border:2px solid rgba(255,255,255,0.15); border-radius:14px; padding:14px; cursor:pointer; transition:all 0.3s; text-align:center; }
+.phase-card:hover { border-color:var(--amber); background:rgba(245,158,11,0.12); transform:translateY(-3px); }
+.phase-card .phase-emoji { font-size:1.8rem; display:block; margin-bottom:4px; }
+.phase-card .phase-name { font-family:'Baloo 2',cursive; font-size:0.95rem; color:var(--amber); }
+.phase-card .phase-time { font-size:0.75rem; color:rgba(255,255,255,0.6); }
+
+/* ── SCROLLBAR ── */
+.content::-webkit-scrollbar { width:6px; }
+.content::-webkit-scrollbar-thumb { background:var(--amber); border-radius:3px; }
+
+/* ── LUCIA NAV ── */
+.lucia-nav { display:flex; gap:8px; margin:12px 0; flex-wrap:wrap; }
+.lucia-nav button { background:var(--med); color:var(--white); border:none; padding:8px 16px; border-radius:10px; cursor:pointer; font-weight:700; font-size:0.85rem; transition:all 0.2s; }
+.lucia-nav button:hover, .lucia-nav button.active-moment { background:var(--amber); color:var(--dark); }
+.lucia-nav button:disabled { opacity:0.4; cursor:default; }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- SCREEN 0: PORTADA                           -->
+<!-- ════════════════════════════════════════════ -->
+<div class="screen active" id="portada">
+  <div class="portada">
+    <div style="font-size:3rem; margin-bottom:8px;">🔒🕵️‍♂️👣</div>
+    <div class="session-badge">Sesión 15 · 2.º Trimestre · Ética / Debate</div>
+    <h1>Datos y privacidad</h1>
+    <p class="subtitle">¿Qué sabe la máquina de nosotros?</p>
+    <p style="font-size:0.85rem; color:rgba(255,255,255,0.6); margin-bottom:24px;">CEIP San Fernando · Fuente del Rey · Dos Hermanas (Sevilla) · 5.º de Primaria</p>
+    <div class="phase-grid">
+      <div class="phase-card" onclick="goTo('fase0')">
+        <span class="phase-emoji">🔗</span>
+        <span class="phase-name">Fase 0</span>
+        <span class="phase-time">Conexión · 5 min</span>
+      </div>
+      <div class="phase-card" onclick="goTo('fase1')">
+        <span class="phase-emoji">👣</span>
+        <span class="phase-name">Fase 1</span>
+        <span class="phase-time">Un día normal · 12 min</span>
+      </div>
+      <div class="phase-card" onclick="goTo('fase2')">
+        <span class="phase-emoji">💬</span>
+        <span class="phase-name">Fase 2</span>
+        <span class="phase-time">¿Importa o no? · 13 min</span>
+      </div>
+      <div class="phase-card" onclick="goTo('fase3')">
+        <span class="phase-emoji">✏️</span>
+        <span class="phase-name">Fase 3</span>
+        <span class="phase-time">Mi huella digital · 12 min</span>
+      </div>
+      <div class="phase-card" onclick="goTo('fase4')">
+        <span class="phase-emoji">🔮</span>
+        <span class="phase-name">Fase 4</span>
+        <span class="phase-time">Cierre y película · 8 min</span>
+      </div>
+    </div>
+  </div>
+  <div class="footer footer-full">© Luis Gómez Peñalver · CEIP San Fernando, Fuente del Rey, Dos Hermanas (Sevilla) · 2026 · Proyecto IA en primarIA · CC BY-NC-SA 4.0</div>
+</div>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- SCREEN: FASE 0 — Conexión                   -->
+<!-- ════════════════════════════════════════════ -->
+<div class="screen" id="fase0">
+  <div class="top-nav">
+    <button class="home-btn" onclick="goTo('portada')">🏠</button>
+    <button class="active-tab" onclick="goTo('fase0')">Fase 0</button>
+    <button onclick="goTo('fase1')">Fase 1</button>
+    <button onclick="goTo('fase2')">Fase 2</button>
+    <button onclick="goTo('fase3')">Fase 3</button>
+    <button onclick="goTo('fase4')">Fase 4</button>
+  </div>
+  <div class="content">
+    <div class="timer-bar">
+      <span class="timer-display" id="timer0">5:00</span>
+      <span class="timer-label">Fase 0 · Conexión</span>
+      <button class="timer-btn" onclick="toggleTimer('timer0',300)">▶ Iniciar</button>
+    </div>
+
+    <h2>🔗 ¿De dónde venimos?</h2>
+
+    <div class="card">
+      <p>En las últimas sesiones habéis recorrido un camino muy largo:</p>
+      <p>📦 <strong>S11</strong> — Simulasteis el entrenamiento de una IA con el juego de Garabín y Zumbón.</p>
+      <p>📸 <strong>S12</strong> — Entrenasteis un modelo real con Teachable Machine.</p>
+      <p>🔍 <strong>S13</strong> — Descubristeis por qué los modelos se equivocan.</p>
+      <p>⚖️ <strong>S14</strong> — Aprendisteis que los datos pueden ser <strong>injustos</strong> y producir sesgo algorítmico.</p>
+    </div>
+
+    <p style="font-size:1.05rem; margin-top:16px;">Hoy vamos a <strong>dar la vuelta a la pregunta</strong>. Hasta ahora hablábamos de los datos que <em>nosotros</em> le damos a la IA. Pero…</p>
+
+    <button class="reveal-btn" onclick="toggleReveal(this)">🤔 Pulsa para ver la pregunta de hoy</button>
+    <div class="reveal-content">
+      <div class="card" style="border-left-color:#10b981;">
+        <p style="font-size:1.15rem; font-weight:800; color:var(--amber);">¿Qué datos tienen las máquinas sobre nosotros? ¿Qué sabe la IA de nosotros sin que nos demos cuenta?</p>
+      </div>
+    </div>
+
+    <p style="margin-top:16px;">Hoy aprenderemos un concepto nuevo:</p>
+
+    <button class="reveal-btn" onclick="toggleReveal(this)">🔑 ¿Qué es la huella digital? (pulsa)</button>
+    <div class="reveal-content">
+      <div class="idea-card">
+        <p><span class="idea-num">👣</span> <strong>Huella digital</strong> es el rastro de información que dejamos cada vez que usamos un dispositivo conectado a internet. No se ve, pero está ahí. Y alguien la recoge.</p>
+      </div>
+    </div>
+
+    <div class="teacher-note">
+      <div class="tn-label">💡 Nota docente</div>
+      <p>Recoger 2-3 respuestas a mano alzada antes de revelar la definición. No resolver todavía: la Fase 1 desarrollará el concepto con ejemplos concretos.</p>
+    </div>
+  </div>
+  <div class="footer">© Luis Gómez Peñalver · IA en primarIA · CEIP San Fernando · CC BY-NC-SA 4.0</div>
+</div>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- SCREEN: FASE 1 — Un día normal de Lucía     -->
+<!-- ════════════════════════════════════════════ -->
+<div class="screen" id="fase1">
+  <div class="top-nav">
+    <button class="home-btn" onclick="goTo('portada')">🏠</button>
+    <button onclick="goTo('fase0')">Fase 0</button>
+    <button class="active-tab" onclick="goTo('fase1')">Fase 1</button>
+    <button onclick="goTo('fase2')">Fase 2</button>
+    <button onclick="goTo('fase3')">Fase 3</button>
+    <button onclick="goTo('fase4')">Fase 4</button>
+  </div>
+  <div class="alert-bar visible">✋ Levanta la mano para participar. No hablamos todos a la vez.</div>
+  <div class="content">
+    <div class="timer-bar">
+      <span class="timer-display" id="timer1">12:00</span>
+      <span class="timer-label">Fase 1 · Un día normal de Lucía</span>
+      <button class="timer-btn" onclick="toggleTimer('timer1',720)">▶ Iniciar</button>
+    </div>
+
+    <h2>👣 Un día normal de Lucía</h2>
+    <p>Lucía tiene 11 años. Vamos a seguirla durante un día cualquiera y descubrir <strong>qué datos deja sin darse cuenta</strong>.</p>
+
+    <p style="margin-bottom:8px;">Pero antes, vamos a ver un vídeo corto que nos ayudará a entender qué es la huella digital:</p>
+
+    <a href="https://www.youtube.com/watch?v=c3brNGQqzWM" target="_blank" class="yt-link">▶️ Ver vídeo: ¿Qué es la huella digital? (Common Sense)</a>
+
+    <div class="teacher-note" style="margin-top:12px;">
+      <div class="tn-label">💡 Nota docente</div>
+      <p>Proyectar el vídeo antes de comenzar la historia de Lucía. Tras el vídeo, preguntar: «¿Os habíais parado a pensar en esto alguna vez?» Recoger 2-3 impresiones rápidas y pasar a la historia.</p>
+    </div>
+
+    <h3 style="margin-top:20px;">Sigue a Lucía momento a momento:</h3>
+    <p style="font-size:0.85rem; color:var(--grey);">Pulsa cada momento y luego descubre qué dato ha dejado.</p>
+
+    <div class="lucia-nav" id="luciaNav">
+      <button class="active-moment" onclick="showMoment(0)">1. Mañana</button>
+      <button onclick="showMoment(1)">2. Coche</button>
+      <button onclick="showMoment(2)">3. Recreo</button>
+      <button onclick="showMoment(3)">4. Tarde</button>
+      <button onclick="showMoment(4)">5. YouTube</button>
+      <button onclick="showMoment(5)">6. Noche</button>
+    </div>
+
+    <!-- Moment 0 -->
+    <div class="lucia-moment" id="moment0">
+      <span class="emoji-big">🌅</span>
+      <p class="narration">Lucía se despierta y le dice al móvil de su madre: <em>«Oye Siri, ¿qué tiempo hace hoy?»</em></p>
+      <div class="data-reveal">
+        <button class="reveal-btn" onclick="toggleReveal(this)">🔍 ¿Qué dato ha dejado Lucía?</button>
+        <div class="reveal-content">
+          <div class="card green-card">
+            <p><strong>Dato:</strong> Su voz ha sido grabada y enviada a los servidores de Apple. El sistema sabe a qué hora ha hablado, desde qué ubicación y qué ha preguntado.</p>
+            <p><strong>Quién lo recoge:</strong> Apple (Siri).</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Moment 1 -->
+    <div class="lucia-moment" id="moment1" style="display:none;">
+      <span class="emoji-big">🚗</span>
+      <p class="narration">En el coche al colegio, su padre pone Spotify. Suena exactamente la música que a Lucía le gusta.</p>
+      <div class="data-reveal">
+        <button class="reveal-btn" onclick="toggleReveal(this)">🔍 ¿Qué dato ha dejado Lucía?</button>
+        <div class="reveal-content">
+          <div class="card green-card">
+            <p><strong>Dato:</strong> Spotify ha registrado qué canciones escucha, cuáles salta, a qué hora y con qué frecuencia. Con eso crea un perfil de gustos musicales.</p>
+            <p><strong>Quién lo recoge:</strong> Spotify.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Moment 2 -->
+    <div class="lucia-moment" id="moment2" style="display:none;">
+      <span class="emoji-big">📸</span>
+      <p class="narration">En el recreo, una compañera le hace una foto y la sube a Instagram.</p>
+      <div class="data-reveal">
+        <button class="reveal-btn" onclick="toggleReveal(this)">🔍 ¿Qué dato ha dejado Lucía?</button>
+        <div class="reveal-content">
+          <div class="card green-card">
+            <p><strong>Dato:</strong> La cara de Lucía está ahora en internet. Instagram sabe dónde se hizo la foto (ubicación), a qué hora y quién aparece (reconocimiento facial). Lucía no ha elegido que esa foto se suba.</p>
+            <p><strong>Quién lo recoge:</strong> Meta (Instagram).</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Moment 3 -->
+    <div class="lucia-moment" id="moment3" style="display:none;">
+      <span class="emoji-big">🔍</span>
+      <p class="narration">Por la tarde, Lucía busca en Google: <em>«cómo hacer slime casero»</em>.</p>
+      <div class="data-reveal">
+        <button class="reveal-btn" onclick="toggleReveal(this)">🔍 ¿Qué dato ha dejado Lucía?</button>
+        <div class="reveal-content">
+          <div class="card green-card">
+            <p><strong>Dato:</strong> Google ha registrado su búsqueda, la hora, el dispositivo que usa y su ubicación. Esa información se guarda en su historial de búsquedas.</p>
+            <p><strong>Quién lo recoge:</strong> Google.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Moment 4 -->
+    <div class="lucia-moment" id="moment4" style="display:none;">
+      <span class="emoji-big">▶️</span>
+      <p class="narration">Lucía abre YouTube y le aparecen vídeos de slime <strong>sin haberlos buscado allí</strong>.</p>
+      <div class="data-reveal">
+        <button class="reveal-btn" onclick="toggleReveal(this)">🔍 ¿Cómo lo sabe YouTube?</button>
+        <div class="reveal-content">
+          <div class="card green-card">
+            <p><strong>Dato:</strong> Google comparte información entre sus servicios. Lo que Lucía buscó en Google se usa para recomendarle vídeos en YouTube. Las dos plataformas son de la misma empresa.</p>
+            <p><strong>Quién lo recoge:</strong> Google (YouTube + Buscador).</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Moment 5 -->
+    <div class="lucia-moment" id="moment5" style="display:none;">
+      <span class="emoji-big">🌙</span>
+      <p class="narration">Antes de dormir, Lucía juega a un juego en la tablet que le pide: <em>«Permitir acceso a tu ubicación»</em>. Lucía pulsa «Aceptar» sin leer.</p>
+      <div class="data-reveal">
+        <button class="reveal-btn" onclick="toggleReveal(this)">🔍 ¿Qué ha pasado?</button>
+        <div class="reveal-content">
+          <div class="card green-card">
+            <p><strong>Dato:</strong> Lucía ha dado permiso para que el juego sepa dónde está en todo momento. El juego no necesita esa información para funcionar, pero la empresa que lo creó puede venderla a otras empresas.</p>
+            <p><strong>Quién lo recoge:</strong> La empresa del juego + las empresas a las que venda esos datos.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px; border-left-color:#10b981;">
+        <p style="font-size:1.05rem; font-weight:800; color:var(--amber);">Lucía no ha escrito su nombre en ningún sitio. Pero las máquinas ya saben dónde está, qué le gusta, qué busca y con quién está. ¿Cómo es posible?</p>
+      </div>
+    </div>
+
+  </div>
+  <div class="footer">© Luis Gómez Peñalver · IA en primarIA · CEIP San Fernando · CC BY-NC-SA 4.0</div>
+</div>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- SCREEN: FASE 2 — Debate: ¿Importa o no?     -->
+<!-- ════════════════════════════════════════════ -->
+<div class="screen" id="fase2">
+  <div class="top-nav">
+    <button class="home-btn" onclick="goTo('portada')">🏠</button>
+    <button onclick="goTo('fase0')">Fase 0</button>
+    <button onclick="goTo('fase1')">Fase 1</button>
+    <button class="active-tab" onclick="goTo('fase2')">Fase 2</button>
+    <button onclick="goTo('fase3')">Fase 3</button>
+    <button onclick="goTo('fase4')">Fase 4</button>
+  </div>
+  <div class="content">
+    <div class="timer-bar">
+      <span class="timer-display" id="timer2">13:00</span>
+      <span class="timer-label">Fase 2 · Debate en pequeño grupo</span>
+      <button class="timer-btn" onclick="toggleTimer('timer2',780)">▶ Iniciar</button>
+    </div>
+
+    <h2>💬 ¿Importa o no importa?</h2>
+    <p>Ahora trabajáis en <strong>pequeño grupo</strong>. Leed las tres situaciones y decidid juntos: ¿es útil, es molesto o es injusto?</p>
+    <p style="font-size:0.85rem; color:var(--grey);">Preparad <strong>un argumento de una frase</strong> por situación para compartir con la clase.</p>
+
+    <div class="situation">
+      <div class="sit-label">Situación A · Publicidad</div>
+      <p>Una empresa de juguetes sabe que a los niños de tu barrio les gustan los dinosaurios porque ha analizado lo que buscan en internet. Ahora <strong>solo les muestra anuncios de dinosaurios</strong>.</p>
+      <button class="reveal-btn" onclick="toggleReveal(this)">🤔 Pregunta para debatir</button>
+      <div class="reveal-content">
+        <p style="padding:10px; font-weight:700; color:var(--amber);">¿Es útil que te muestren lo que te gusta, es molesto que te persigan con anuncios, o es injusto que analicen lo que buscas sin que lo sepas?</p>
+      </div>
+    </div>
+
+    <div class="situation">
+      <div class="sit-label">Situación B · La app del cole</div>
+      <p>Una aplicación de ejercicios para el colegio guarda tu nota en cada actividad, cuánto tiempo tardas en responder y <strong>a qué hora te conectas</strong>. Tu profesor no lo sabe, pero la empresa que hizo la app sí.</p>
+      <button class="reveal-btn" onclick="toggleReveal(this)">🤔 Pregunta para debatir</button>
+      <div class="reveal-content">
+        <p style="padding:10px; font-weight:700; color:var(--amber);">¿Te parece bien que una empresa sepa más sobre tu rendimiento escolar que tu propio profesor? ¿Importa si tú no lo sabes?</p>
+      </div>
+    </div>
+
+    <div class="situation">
+      <div class="sit-label">Situación C · El súper</div>
+      <p>Un supermercado tiene cámaras con <strong>reconocimiento facial</strong>. Sabe cuántas veces has entrado, qué pasillos recorres y cuánto tiempo miras cada producto. Tú no lo sabes porque <strong>no hay ningún cartel</strong>.</p>
+      <button class="reveal-btn" onclick="toggleReveal(this)">🤔 Pregunta para debatir</button>
+      <div class="reveal-content">
+        <p style="padding:10px; font-weight:700; color:var(--amber);">¿Es lo mismo que una cámara de seguridad normal? ¿Cambia algo el hecho de que no te avisen?</p>
+      </div>
+    </div>
+
+    <div class="teacher-note">
+      <div class="tn-label">💡 Nota docente</div>
+      <p>Las situaciones van de menos a más compleja. 8 min debate interno + 5 min puesta en común (un portavoz por grupo). Si el tiempo aprieta, un grupo por situación. Lo relevante es que detecten: no siempre sabemos qué se recoge, no siempre nos preguntan, la utilidad no justifica la falta de transparencia.</p>
+    </div>
+  </div>
+  <div class="footer">© Luis Gómez Peñalver · IA en primarIA · CEIP San Fernando · CC BY-NC-SA 4.0</div>
+</div>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- SCREEN: FASE 3 — Mi huella digital (ficha)  -->
+<!-- ════════════════════════════════════════════ -->
+<div class="screen" id="fase3">
+  <div class="top-nav">
+    <button class="home-btn" onclick="goTo('portada')">🏠</button>
+    <button onclick="goTo('fase0')">Fase 0</button>
+    <button onclick="goTo('fase1')">Fase 1</button>
+    <button onclick="goTo('fase2')">Fase 2</button>
+    <button class="active-tab" onclick="goTo('fase3')">Fase 3</button>
+    <button onclick="goTo('fase4')">Fase 4</button>
+  </div>
+  <div class="content">
+    <div class="timer-bar">
+      <span class="timer-display" id="timer3">12:00</span>
+      <span class="timer-label">Fase 3 · Mi huella digital (ficha individual)</span>
+      <button class="timer-btn" onclick="toggleTimer('timer3',720)">▶ Iniciar</button>
+    </div>
+
+    <h2>✏️ Mi huella digital</h2>
+    <p>Ahora trabajáis <strong>de forma individual</strong>. Cada uno tiene su ficha impresa.</p>
+
+    <div class="card">
+      <h3>📋 Sección 1 — ¿Qué datos dejas tú?</h3>
+      <p>Para cada acción de la tabla, marca con una <strong>✘</strong> si crees que dejas un dato. Luego marca qué <strong>tipo de dato</strong> dejas: lo que te gusta, dónde estás, tu voz o tu cara, o lo que haces y cuándo.</p>
+    </div>
+
+    <div class="card blue-card">
+      <h3>📝 Sección 2 — Escribe tu regla</h3>
+      <p>Escribe <strong>una sola frase</strong>: tu regla personal para proteger tu privacidad en internet.</p>
+      <p style="font-size:0.85rem; color:var(--grey);">Ejemplo: <em>«Antes de aceptar algo, leo qué me están pidiendo.»</em></p>
+    </div>
+
+    <div class="card">
+      <h3>🤔 Sección 3 — Reflexión</h3>
+      <p>¿Es lo mismo un <strong>dato útil</strong> que un <strong>dato privado</strong>? Un dato puede ser muy útil para una IA y, al mismo tiempo, ser algo que tú no querías compartir.</p>
+      <p style="font-size:0.85rem; color:var(--grey);">Piensa en todo lo que hemos aprendido desde S4 hasta hoy.</p>
+    </div>
+
+    <div class="teacher-note">
+      <div class="tn-label">💡 Nota docente</div>
+      <p>Las fichas se recogen al terminar y se incorporan al portafolio de Classroom. La Sección 3 conecta con S4 (tipos de datos) y S14 (datos injustos): cierra el arco conceptual del trimestre. Aceptar todas las respuestas que demuestren comprensión del mecanismo.</p>
+    </div>
+  </div>
+  <div class="footer">© Luis Gómez Peñalver · IA en primarIA · CEIP San Fernando · CC BY-NC-SA 4.0</div>
+</div>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- SCREEN: FASE 4 — Cierre, puente y película   -->
+<!-- ════════════════════════════════════════════ -->
+<div class="screen" id="fase4">
+  <div class="top-nav">
+    <button class="home-btn" onclick="goTo('portada')">🏠</button>
+    <button onclick="goTo('fase0')">Fase 0</button>
+    <button onclick="goTo('fase1')">Fase 1</button>
+    <button onclick="goTo('fase2')">Fase 2</button>
+    <button onclick="goTo('fase3')">Fase 3</button>
+    <button class="active-tab" onclick="goTo('fase4')">Fase 4</button>
+  </div>
+  <div class="content">
+    <div class="timer-bar">
+      <span class="timer-display" id="timer4">8:00</span>
+      <span class="timer-label">Fase 4 · Cierre y película</span>
+      <button class="timer-btn" onclick="toggleTimer('timer4',480)">▶ Iniciar</button>
+    </div>
+
+    <h2>🔑 Ideas para recordar</h2>
+    <p>Hoy hemos aprendido tres cosas que no debemos olvidar:</p>
+
+    <button class="reveal-btn" onclick="toggleReveal(this)">1️⃣ Primera idea (pulsa)</button>
+    <div class="reveal-content">
+      <div class="idea-card">
+        <p><span class="idea-num">1</span> <strong>Cada vez que usamos un dispositivo conectado, dejamos datos. Eso es la huella digital.</strong></p>
+      </div>
+    </div>
+
+    <button class="reveal-btn" onclick="toggleReveal(this)">2️⃣ Segunda idea (pulsa)</button>
+    <div class="reveal-content">
+      <div class="idea-card">
+        <p><span class="idea-num">2</span> <strong>No siempre sabemos qué datos nuestros se recogen ni quién los usa. Y eso es un problema.</strong></p>
+      </div>
+    </div>
+
+    <button class="reveal-btn" onclick="toggleReveal(this)">3️⃣ Tercera idea (pulsa)</button>
+    <div class="reveal-content">
+      <div class="idea-card">
+        <p><span class="idea-num">3</span> <strong>Conocer nuestra huella digital es el primer paso para decidir qué queremos compartir y qué no.</strong></p>
+      </div>
+    </div>
+
+    <div class="bridge-box" style="margin-top:20px;">
+      <h3>🔮 Próxima sesión: S16 — «Primer chatbot: interacción supervisada»</h3>
+      <p style="line-height:1.6; font-size:0.95rem;">Hasta ahora habéis aprendido qué es la IA, cómo aprende, por qué falla, cuándo es injusta y qué sabe de nosotros. En la próxima sesión vais a <strong>hablar con una IA por primera vez</strong>. Será un chatbot creado especialmente para vosotros con School.ai, y podréis hacerle preguntas.</p>
+      <p style="margin-top:10px; padding:12px; background:rgba(255,255,255,0.08); border-radius:10px; font-weight:700; color:var(--amber);">⚠️ Pero recordad todo lo que habéis aprendido: la IA no piensa, aprende de datos, puede equivocarse y puede tener sesgos. Id preparados. Llevad una pregunta pensada desde casa.</p>
+    </div>
+
+    <div class="movie-card">
+      <h3>🎬 Película recomendada: Ralph rompe Internet</h3>
+      <p><strong>Disney, 2018 · Apta para todos los públicos</strong></p>
+      <p style="margin-top:8px;">Ralph y Vanellope viajan al interior de internet y descubren un mundo enorme, lleno de posibilidades pero también de peligros que no esperaban. Ralph se obsesiona con los «me gusta» de un vídeo viral y, sin darse cuenta, deja un rastro de datos y decisiones que un virus aprovecha para multiplicar sus peores defectos. La película muestra cómo internet recoge lo que hacemos, lo amplifica y lo usa de formas que no controlamos. Y plantea una pregunta que tiene mucho que ver con lo que hemos trabajado hoy: ¿sabemos realmente qué dejamos atrás cada vez que navegamos?</p>
+      <p style="margin-top:12px; padding:12px; background:rgba(255,255,255,0.1); border-radius:10px; font-weight:700;">🤔 Pregunta para pensar: Ralph quería que su vídeo tuviera muchos «me gusta». ¿Qué datos dejó por el camino sin darse cuenta? ¿Nos pasa algo parecido a nosotros cuando usamos internet?</p>
+    </div>
+
+    <div class="teacher-note">
+      <div class="tn-label">💡 Nota docente</div>
+      <p>La película se recomienda para casa. La pregunta puede retomarse brevemente al inicio de S16 como conexión. Recoger las fichas de la Fase 3 antes de despedir al grupo. Recordar al alumnado que traigan una pregunta preparada para el chatbot de la próxima sesión.</p>
+    </div>
+  </div>
+  <div class="footer footer-full">© Luis Gómez Peñalver · CEIP San Fernando, Fuente del Rey, Dos Hermanas (Sevilla) · 2026 · Proyecto IA en primarIA · CC BY-NC-SA 4.0</div>
+</div>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- JAVASCRIPT                                  -->
+<!-- ════════════════════════════════════════════ -->
+<script>
+// ── Navigation ──
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  // Scroll content to top
+  const content = document.getElementById(id).querySelector('.content');
+  if (content) content.scrollTop = 0;
+}
+
+// ── Reveal ──
+function toggleReveal(btn) {
+  const content = btn.nextElementSibling;
+  if (!content) return;
+  content.classList.toggle('open');
+  if (content.classList.contains('open')) {
+    btn.style.opacity = '0.6';
+  } else {
+    btn.style.opacity = '1';
+  }
+}
+
+// ── Timers ──
+const timers = {};
+function toggleTimer(id, totalSec) {
+  if (timers[id] && timers[id].running) {
+    // Pause
+    clearInterval(timers[id].interval);
+    timers[id].running = false;
+    timers[id].btnEl.textContent = '▶ Reanudar';
+    return;
+  }
+  if (!timers[id]) {
+    timers[id] = { remaining: totalSec, running: false };
+  }
+  const el = document.getElementById(id);
+  const btnEl = el.parentElement.querySelector('.timer-btn');
+  timers[id].btnEl = btnEl;
+  timers[id].running = true;
+  btnEl.textContent = '⏸ Pausar';
+
+  timers[id].interval = setInterval(() => {
+    timers[id].remaining--;
+    if (timers[id].remaining <= 0) {
+      clearInterval(timers[id].interval);
+      timers[id].running = false;
+      el.textContent = '0:00';
+      el.classList.add('timer-alert');
+      btnEl.textContent = '✔ Fin';
+      btnEl.disabled = true;
+      return;
+    }
+    const m = Math.floor(timers[id].remaining / 60);
+    const s = timers[id].remaining % 60;
+    el.textContent = m + ':' + (s < 10 ? '0' : '') + s;
+  }, 1000);
+}
+
+// ── Lucía moments ──
+function showMoment(idx) {
+  for (let i = 0; i < 6; i++) {
+    const el = document.getElementById('moment' + i);
+    if (el) el.style.display = (i === idx) ? 'block' : 'none';
+  }
+  // Update nav buttons
+  const btns = document.querySelectorAll('#luciaNav button');
+  btns.forEach((b, i) => {
+    b.classList.toggle('active-moment', i === idx);
+  });
+}
+</script>
+
+</body>
+</html>
